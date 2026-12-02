@@ -16,6 +16,7 @@ jobs:
       contents: read
     outputs:
       changed: ${{ steps.merge.outputs.changed }}
+      digest: ${{ steps.merge.outputs.digest }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -62,6 +63,22 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+  verify:
+    needs: [build, deploy]
+    if: always() && needs.build.result == 'success' && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify live VRChat roster
+        env:
+          PUBLIC_ROSTER_URL: https://775812513tokisaki-star.github.io/micrometropolis-sponsor-sync/roster.txt
+          EXPECTED_ROSTER_DIGEST: ${{ needs.build.outputs.digest }}
+        run: python3 publish.py --verify
   heartbeat:
     needs: build
     if: github.event.schedule == '17 4 2 * *'
