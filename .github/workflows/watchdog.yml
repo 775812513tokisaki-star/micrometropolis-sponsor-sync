@@ -1,0 +1,32 @@
+name: Sponsor roster watchdog
+on:
+  workflow_dispatch:
+    inputs:
+      accept_after_run:
+        description: Optional one-time acceptance after this exact sync run ID
+        required: false
+        type: string
+        default: ''
+
+permissions: {}
+concurrency:
+  group: sponsor-cloud-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check sync history and verify any catch-up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPT_AFTER_RUN: ${{ inputs.accept_after_run }}
+        run: python3 watchdog.py
